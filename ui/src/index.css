@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+
+/* Editorial verification theme: ink on paper, hairline rules, one rust accent. */
+@theme {
+  --font-serif: 'Iowan Old Style', 'Charter', 'Palatino Linotype', Georgia, ui-serif, serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --color-paper: #faf8f3;
+  --color-ink: #1d1b16;
+  --color-muted: #57524a;
+  --color-rule: #d8d2c4;
+  --color-accent: #9a3412;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+}

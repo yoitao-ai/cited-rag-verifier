@@ -1,5 +1,7 @@
 /node_modules/
 /dist/
+/ui/node_modules/
+/ui/dist/
 /.cache/
 .DS_Store
 *.tsbuildinfo

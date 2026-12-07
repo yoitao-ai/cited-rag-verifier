@@ -14,10 +14,10 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --dir tests",
     "build": "tsc -p tsconfig.build.json",
     "example:verify": "tsx examples/verify-sop.ts",
-    "ui": "node ui/serve.mjs"
+    "ui": "npm --prefix ui run dev"
   },
   "devDependencies": {
     "@types/node": "^20.19.0",

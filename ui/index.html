@@ -5,85 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
     <title>Citation Inspector · cited-rag-verifier</title>
-    <link rel="stylesheet" href="./styles.css" />
-    <script type="module" src="./app.mjs"></script>
   </head>
   <body>
-    <a class="skip-link" href="#answer-pane">Skip to answer audit</a>
-    <header class="masthead">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">§</span>
-        <div>
-          <h1>Citation Inspector</h1>
-          <p class="brand-sub">cited-rag-verifier · deterministic answer-to-source audit</p>
-        </div>
-      </div>
-      <div class="masthead-meta">
-        <dl class="kb">
-          <dt>Knowledge base</dt>
-          <dd id="kb-id">—</dd>
-        </dl>
-        <dl class="kb">
-          <dt>Bundle</dt>
-          <dd id="bundle-source">—</dd>
-        </dl>
-        <label class="load-button">
-          <input id="file-input" type="file" accept="application/json,.json" />
-          <span>Load custom bundle JSON</span>
-        </label>
-      </div>
-    </header>
-
-    <div id="notice" class="notice" role="alert" hidden></div>
-
-    <nav class="scenario-bar" aria-label="Scenarios">
-      <div id="scenario-tabs" class="scenario-tabs" role="tablist" aria-label="Scenarios"></div>
-    </nav>
-
-    <main id="main">
-      <div id="scenario-panel" role="tabpanel">
-        <section id="kpis" class="kpis" aria-label="Scenario summary"></section>
-
-        <div class="workbench">
-          <section id="answer-pane" class="pane pane-answer" aria-labelledby="answer-heading" tabindex="-1">
-            <header class="pane-head">
-              <h2 id="answer-heading">AI answer audit</h2>
-              <p class="pane-hint">Select a sentence or citation to inspect its source.</p>
-            </header>
-            <div id="answer-body" class="pane-body">
-              <div class="empty-state">
-                <p class="empty-title">Loading inspection bundle…</p>
-                <p>
-                  If this message stays, the page was probably opened from disk, where browsers block ES modules. Run
-                  <code>npm run example:verify &amp;&amp; npm run ui</code> and open the printed address.
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <section id="source-pane" class="pane pane-source" aria-labelledby="source-heading">
-            <header class="pane-head">
-              <h2 id="source-heading">Source document</h2>
-              <div class="view-toggle" role="group" aria-label="Source view">
-                <button type="button" id="view-cited" aria-pressed="true">Cited source</button>
-                <button type="button" id="view-explorer" aria-pressed="false">Document explorer</button>
-              </div>
-            </header>
-            <div id="source-body" class="pane-body"></div>
-          </section>
-        </div>
-      </div>
-    </main>
-
-    <div id="drop-overlay" class="drop-overlay" hidden>
-      <p>Drop an <code>InspectionBundle</code> JSON file to inspect it</p>
-    </div>
-
-    <footer class="colophon">
-      <p>
-        Offsets are UTF-16 half-open ranges sliced from the unmodified bundle strings. Generate a bundle with
-        <code>npm run example:verify</code>; see <code>docs/FRONTEND_CONTRACT.md</code>.
-      </p>
-    </footer>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

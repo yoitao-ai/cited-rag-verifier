@@ -17,13 +17,28 @@ The example uses fictional Northwind Logistics policies and writes [the inspecti
 
 ## Citation Inspector UI
 
-A zero-build, dependency-free inspector renders any `InspectionBundle` side by side: the answer on the left, rebuilt verbatim from its UTF-16 offsets with every citation status and unsourced-claim trigger labeled, and the cited document on the right with the referenced chunk shaded and the matched span highlighted. Superseded and withdrawn sources keep their lifecycle banners, and any match against them is labeled historical. Missing sources show the requested IDs without a highlight.
+The inspector in `ui/` renders any `InspectionBundle` side by side: the answer on the left, rebuilt verbatim from its UTF-16 offsets with every citation status and unsourced-claim trigger labeled, and the cited document on the right with the referenced chunk shaded and the matched span highlighted. Superseded and withdrawn sources keep their lifecycle banners, and any match against them is labeled historical. Missing sources show the requested IDs without a highlight. A document explorer browses every revision in the bundle.
+
+It is a separate React, TypeScript, Vite, and Tailwind CSS package with its own `package.json`; the library itself keeps zero runtime dependencies. The app imports only the library's bundle types; the UI tests also use the library to build fixture bundles.
 
 ```sh
-npm run example:verify && npm run ui
+npm run example:verify
+cd ui
+npm install
+npm run dev
 ```
 
-Open `http://127.0.0.1:4174/ui/` (set `PORT` to change it). The preview server binds to localhost and serves only `ui/` and `examples/output/`. Use **Load custom bundle JSON** or drag a file onto the page to inspect another bundle; files are read in the browser and never uploaded. All bundle text is inserted as DOM text nodes, never as HTML.
+Open the printed `http://127.0.0.1:<port>/` address. The dev server serves the generated `examples/output/inspection-bundle.json` and nothing else from outside `ui/`. Use **Load custom bundle JSON** or drag a file onto the page to inspect another bundle; files are read in the browser and never uploaded. Every bundle is validated before display, and all bundle text is rendered as React text, never as HTML. From the repository root, `npm run ui` runs the same dev server.
+
+Checks for the UI, run inside `ui/`:
+
+```sh
+npm run typecheck
+npm test
+npm run build
+```
+
+`npm run build` writes a static site to `ui/dist/`, including a copy of the example bundle; `npm run preview` serves it locally.
 
 ## Use the library
 
