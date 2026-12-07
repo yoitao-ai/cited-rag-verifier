@@ -64,10 +64,20 @@ describe('HTML', () => {
   });
 
   test('skips comments, attributes, scripts, and styles even with embedded tag-like text', async () => {
-    const content = '<!-- hidden --><SCRIPT type="text/plain" data-note="a>b">skip <h1>fake</h1></ScRiPt data-note="a>b"><style>p { color: red; }</style><p title="not visible > okay">Visible</p>';
+    const content = '<!DOCTYPE html><!-- hidden > text --><SCRIPT type="text/plain" data-note="a>b">skip <h1>fake</h1></ScRiPt data-note="a>b"><style>p { color: red; }</style><p title="not visible > okay">Visible</p>';
     expect(await htmlParser.parse({ filename: 'sample.htm', content })).toEqual([
       { text: 'Visible', sectionPath: [] },
     ]);
+  });
+
+  test('drops a large unterminated declaration in under 200 ms', async () => {
+    const registry = new ParserRegistry();
+    const content = '<p>Visible</p>' + '<!'.repeat(80_000);
+    const start = performance.now();
+    const sections = await registry.parse({ filename: 'sample.html', content });
+    const elapsed = performance.now() - start;
+    expect(sections).toEqual([{ text: 'Visible', sectionPath: [] }]);
+    expect(elapsed).toBeLessThan(200);
   });
 
   test.each(['script', 'style'])('drops an unclosed %s block through the end of input', async (tag) => {

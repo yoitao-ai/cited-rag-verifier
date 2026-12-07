@@ -43,11 +43,18 @@ export const htmlParser: DocumentParser = {
     }
 
     // shortcut: extracts readable text from common HTML, use a registered DOM-backed parser for full HTML recovery
-    const tokens = /<!--[\s\S]*?(?:-->|$)|<\/?[a-z][\w:-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>|<(?:script|style)(?=[\s/>]|$)|<![^>]*>|[^<]+|</giu;
+    const tokens = /<!|<\/?[a-z][\w:-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>|<(?:script|style)(?=[\s/>]|$)|[^<]+|</giu;
     for (let token = tokens.exec(html); token; token = tokens.exec(html)) {
+      if (token[0] === '<!') {
+        const comment = html.startsWith('--', tokens.lastIndex);
+        const terminator = comment ? '-->' : '>';
+        const end = html.indexOf(terminator, tokens.lastIndex + (comment ? 2 : 0));
+        tokens.lastIndex = end === -1 ? html.length : end + terminator.length;
+        continue;
+      }
       const tag = /^<(\/?)([a-z][\w:-]*)/iu.exec(token[0]);
       if (!tag) {
-        if (!token[0].startsWith('<!')) body += decodeEntities(token[0]).replace(/\s+/gu, ' ');
+        body += decodeEntities(token[0]).replace(/\s+/gu, ' ');
         continue;
       }
 
@@ -55,7 +62,7 @@ export const htmlParser: DocumentParser = {
       const closing = tag[1] === '/';
       if (!closing && (name === 'script' || name === 'style')) {
         if (!token[0].endsWith('>')) break;
-        const end = new RegExp(`</${name}(?=[\\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>`, 'giu');
+        const end = new RegExp(`</${name}(?=[\\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>`, 'giu');
         end.lastIndex = tokens.lastIndex;
         const close = end.exec(html);
         tokens.lastIndex = close ? end.lastIndex : html.length;
