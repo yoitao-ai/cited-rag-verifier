@@ -15,6 +15,16 @@ npm run example:verify
 
 The example uses fictional Northwind Logistics policies and writes [the inspection bundle](examples/output/inspection-bundle.json). It includes a grounded answer, a wrong dispatch figure and an uncited SLA, and an answer citing superseded and withdrawn sources. [Frontend contract](docs/FRONTEND_CONTRACT.md)
 
+## Citation Inspector UI
+
+A zero-build, dependency-free inspector renders any `InspectionBundle` side by side: the answer on the left, rebuilt verbatim from its UTF-16 offsets with every citation status and unsourced-claim trigger labeled, and the cited document on the right with the referenced chunk shaded and the matched span highlighted. Superseded and withdrawn sources keep their lifecycle banners, and any match against them is labeled historical. Missing sources show the requested IDs without a highlight.
+
+```sh
+npm run example:verify && npm run ui
+```
+
+Open `http://127.0.0.1:4174/ui/` (set `PORT` to change it). The preview server binds to localhost and serves only `ui/` and `examples/output/`. Use **Load custom bundle JSON** or drag a file onto the page to inspect another bundle; files are read in the browser and never uploaded. All bundle text is inserted as DOM text nodes, never as HTML.
+
 ## Use the library
 
 Run `npm run build` and import the ESM entry point from a local checkout.
