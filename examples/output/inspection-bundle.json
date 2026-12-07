@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 1,
+  "kbId": "northwind-sop",
+  "documents": [
+    {
+      "kbId": "northwind-sop",
+      "docId": "shipping-sla",
+      "latestVersion": 2,
+      "withdrawalReason": null,
+      "versions": [
+        {
+          "version": 1,
+          "title": "Shipping SLA Policy",
+          "filename": "shipping-sla-v1.md",
+          "state": "superseded",
+          "text": "Shipping SLA Policy\n\nNorthwind Logistics v1\n\nDomestic Dispatch\n\nStandard parcels must leave the depot within 48 hours.\n\nOrders placed after the daily cutoff enter the next dispatch window.\n\nExceptions\n\nWarehouse closures are recorded in the dispatch log.",
+          "chunks": [
+            {
+              "chunkId": "v1-1",
+              "docId": "shipping-sla",
+              "version": 1,
+              "sectionPath": [
+                "Shipping SLA Policy"
+              ],
+              "text": "Shipping SLA Policy\n\nNorthwind Logistics v1",
+              "startOffset": 0,
+              "endOffset": 43,
+              "sha256": "0e67913a51308fad899e79faa7ea0587db71ef6fa695b6cc293c2fdb0c8577b6"
+            },
+            {
+              "chunkId": "v1-2",
+              "docId": "shipping-sla",
+              "version": 1,
+              "sectionPath": [
+                "Shipping SLA Policy",
+                "Domestic Dispatch"
+              ],
+              "text": "Domestic Dispatch\n\nStandard parcels must leave the depot within 48 hours.\n\nOrders placed after the daily cutoff enter the next dispatch window.",
+              "startOffset": 45,
+              "endOffset": 188,
+              "sha256": "ad52f1e114baa2cf05e0ad935c984f5b3e8a31679cc9e652a4f5f443b59a436b"
+            },
+            {
+              "chunkId": "v1-3",
+              "docId": "shipping-sla",
+              "version": 1,
+              "sectionPath": [
+                "Shipping SLA Policy",
+                "Exceptions"
+              ],
+              "text": "Exceptions\n\nWarehouse closures are recorded in the dispatch log.",
+              "startOffset": 190,
+              "endOffset": 254,
+              "sha256": "2a1dd8ac569499c84141f8d22adbbb7d691dd4c87feeb1b8e70003aa8a200ecc"
+            }
+          ]
+        },
+        {
+          "version": 2,
+          "title": "Shipping SLA Policy",
+          "filename": "shipping-sla-v2.md",
+          "state": "active",
+          "text": "Shipping SLA Policy\n\nNorthwind Logistics v2\n\nDomestic Dispatch\n\nStandard parcels must leave the depot within 24 hours.\n\nOrders placed after the daily cutoff enter the next dispatch window.\n\nExceptions\n\nWarehouse closures are recorded in the dispatch log.",
+          "chunks": [
+            {
+              "chunkId": "v2-1",
+              "docId": "shipping-sla",
+              "version": 2,
+              "sectionPath": [
+                "Shipping SLA Policy"
+              ],
+              "text": "Shipping SLA Policy\n\nNorthwind Logistics v2",
+              "startOffset": 0,
+              "endOffset": 43,
+              "sha256": "e1d2518f1fd27095c8be37eba9eabb6fcb7bb11a75561738337d9f9240030332"
+            },
+            {
+              "chunkId": "v2-2",
+              "docId": "shipping-sla",
+              "version": 2,
+              "sectionPath": [
+                "Shipping SLA Policy",
+                "Domestic Dispatch"
+              ],
+              "text": "Domestic Dispatch\n\nStandard parcels must leave the depot within 24 hours.\n\nOrders placed after the daily cutoff enter the next dispatch window.",
+              "startOffset": 45,
+              "endOffset": 188,
+              "sha256": "6ca3165f7c2c1ddeb760292177b78b0b09ed08225892efcd8549f66606ac0dbe"
+            },
+            {
+              "chunkId": "v2-3",
+              "docId": "shipping-sla",
+              "version": 2,
+              "sectionPath": [
+                "Shipping SLA Policy",
+                "Exceptions"
+              ],
+              "text": "Exceptions\n\nWarehouse closures are recorded in the dispatch log.",
+              "startOffset": 190,
+              "endOffset": 254,
+              "sha256": "2a1dd8ac569499c84141f8d22adbbb7d691dd4c87feeb1b8e70003aa8a200ecc"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kbId": "northwind-sop",
+      "docId": "refunds",
+      "latestVersion": 1,
+      "withdrawalReason": null,
+      "versions": [
+        {
+          "version": 1,
+          "title": "Refund & Claims Procedure",
+          "filename": "refunds.html",
+          "state": "active",
+          "text": "Refund & Claims Procedure\n\nNorthwind Logistics\n\nClaim Window\n\nClaims must be filed within 14 calendar days.\n\nThe window begins when the parcel is marked delivered.\n\nRequired Evidence\n\nAttach a photo of the parcel label and a photo of the damage.",
+          "chunks": [
+            {
+              "chunkId": "v1-1",
+              "docId": "refunds",
+              "version": 1,
+              "sectionPath": [
+                "Refund & Claims Procedure"
+              ],
+              "text": "Refund & Claims Procedure\n\nNorthwind Logistics",
+              "startOffset": 0,
+              "endOffset": 46,
+              "sha256": "01a137194422a27b2319b8182ce4732730a6e1e40958fa46b7fbe29ec635a259"
+            },
+            {
+              "chunkId": "v1-2",
+              "docId": "refunds",
+              "version": 1,
+              "sectionPath": [
+                "Refund & Claims Procedure",
+                "Claim Window"
+              ],
+              "text": "Claim Window\n\nClaims must be filed within 14 calendar days.\n\nThe window begins when the parcel is marked delivered.",
+              "startOffset": 48,
+              "endOffset": 163,
+              "sha256": "aa35c3d3fde2b5ce78b280041b5e13985cf54e342a867b9fce04d08ec1a1ee1d"
+            },
+            {
+              "chunkId": "v1-3",
+              "docId": "refunds",
+              "version": 1,
+              "sectionPath": [
+                "Refund & Claims Procedure",
+                "Required Evidence"
+              ],
+              "text": "Required Evidence\n\nAttach a photo of the parcel label and a photo of the damage.",
+              "startOffset": 165,
+              "endOffset": 245,
+              "sha256": "2adb60e1f9a339b697a51b5cc4afbddb44f8af1af21f4f5f338ea6b40dfdb56a"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kbId": "northwind-sop",
+      "docId": "legacy-cold-chain",
+      "latestVersion": 1,
+      "withdrawalReason": "The pilot service has ended.",
+      "versions": [
+        {
+          "version": 1,
+          "title": "Legacy Cold-Chain Addendum",
+          "filename": "legacy-cold-chain.txt",
+          "state": "withdrawn",
+          "text": "Legacy Cold-Chain Addendum\nNorthwind Logistics\n\nCold-chain deliveries are guaranteed within 12 hours.\n\nThe guarantee covers the former pilot service zone.",
+          "chunks": [
+            {
+              "chunkId": "v1-1",
+              "docId": "legacy-cold-chain",
+              "version": 1,
+              "sectionPath": [],
+              "text": "Legacy Cold-Chain Addendum\nNorthwind Logistics\n\nCold-chain deliveries are guaranteed within 12 hours.\n\nThe guarantee covers the former pilot service zone.",
+              "startOffset": 0,
+              "endOffset": 154,
+              "sha256": "6994fdb38ef5a37742022195e8c4fa5dfc75d8038be1364828adb7da9c7b52c4"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "grounded",
+      "title": "Grounded dispatch and claims answer",
+      "answer": "Standard parcels must leave the depot within 24 hours [shipping-sla#v2-2]. Claims must be filed within 14 calendar days. [refunds#v1-2 \"Claims must be filed within 14 calendar days.\"]",
+      "report": {
+        "kbId": "northwind-sop",
+        "sentences": [
+          {
+            "sentenceIndex": 0,
+            "text": "Standard parcels must leave the depot within 24 hours [shipping-sla#v2-2].",
+            "startOffset": 0,
+            "endOffset": 74,
+            "citations": [
+              {
+                "status": "verified",
+                "overlapRatio": 1,
+                "matchStart": 19,
+                "matchEnd": 72,
+                "ref": {
+                  "sentenceIndex": 0,
+                  "docId": "shipping-sla",
+                  "chunkId": "v2-2",
+                  "startOffset": 54,
+                  "endOffset": 73
+                },
+                "checkedText": "Standard parcels must leave the depot within 24 hours  .",
+                "sourceVersion": 2
+              }
+            ],
+            "unsourcedClaim": null
+          },
+          {
+            "sentenceIndex": 1,
+            "text": "Claims must be filed within 14 calendar days. [refunds#v1-2 \"Claims must be filed within 14 calendar days.\"]",
+            "startOffset": 75,
+            "endOffset": 183,
+            "citations": [
+              {
+                "status": "verified",
+                "overlapRatio": 1,
+                "matchStart": 14,
+                "matchEnd": 58,
+                "ref": {
+                  "sentenceIndex": 1,
+                  "docId": "refunds",
+                  "chunkId": "v1-2",
+                  "quotedText": "Claims must be filed within 14 calendar days.",
+                  "startOffset": 121,
+                  "endOffset": 183
+                },
+                "checkedText": "Claims must be filed within 14 calendar days.",
+                "sourceVersion": 1
+              }
+            ],
+            "unsourcedClaim": null
+          }
+        ],
+        "verifiedCount": 2,
+        "issueCount": 0,
+        "unsourcedClaimCount": 0,
+        "pass": true
+      }
+    },
+    {
+      "id": "unsupported",
+      "title": "Incorrect dispatch figure and uncited express SLA",
+      "answer": "The standard shipping SLA is 12 hours [shipping-sla#v2-2 \"Standard parcels must leave the depot within 12 hours\"]. Express parcels must leave the depot within 6 hours.",
+      "report": {
+        "kbId": "northwind-sop",
+        "sentences": [
+          {
+            "sentenceIndex": 0,
+            "text": "The standard shipping SLA is 12 hours [shipping-sla#v2-2 \"Standard parcels must leave the depot within 12 hours\"].",
+            "startOffset": 0,
+            "endOffset": 114,
+            "citations": [
+              {
+                "status": "partial_match",
+                "overlapRatio": 0.7777777777777778,
+                "matchStart": 19,
+                "matchEnd": 63,
+                "ref": {
+                  "sentenceIndex": 0,
+                  "docId": "shipping-sla",
+                  "chunkId": "v2-2",
+                  "quotedText": "Standard parcels must leave the depot within 12 hours",
+                  "startOffset": 38,
+                  "endOffset": 113
+                },
+                "checkedText": "Standard parcels must leave the depot within 12 hours",
+                "sourceVersion": 2
+              }
+            ],
+            "unsourcedClaim": {
+              "sentenceIndex": 0,
+              "reasons": [
+                "number",
+                "sla",
+                "duration"
+              ]
+            }
+          },
+          {
+            "sentenceIndex": 1,
+            "text": "Express parcels must leave the depot within 6 hours.",
+            "startOffset": 115,
+            "endOffset": 167,
+            "citations": [],
+            "unsourcedClaim": {
+              "sentenceIndex": 1,
+              "reasons": [
+                "number",
+                "duration",
+                "mandatory_policy"
+              ]
+            }
+          }
+        ],
+        "verifiedCount": 0,
+        "issueCount": 1,
+        "unsourcedClaimCount": 2,
+        "pass": false
+      }
+    },
+    {
+      "id": "inactive-sources",
+      "title": "Superseded and withdrawn sources",
+      "answer": "Standard parcels must leave the depot within 48 hours. Cold-chain deliveries are guaranteed within 12 hours.",
+      "report": {
+        "kbId": "northwind-sop",
+        "sentences": [
+          {
+            "sentenceIndex": 0,
+            "text": "Standard parcels must leave the depot within 48 hours.",
+            "startOffset": 0,
+            "endOffset": 54,
+            "citations": [
+              {
+                "status": "superseded_version",
+                "overlapRatio": 1,
+                "matchStart": 19,
+                "matchEnd": 72,
+                "ref": {
+                  "sentenceIndex": 0,
+                  "docId": "shipping-sla",
+                  "chunkId": "v1-2",
+                  "version": 1
+                },
+                "checkedText": "Standard parcels must leave the depot within 48 hours.",
+                "sourceVersion": 1
+              }
+            ],
+            "unsourcedClaim": {
+              "sentenceIndex": 0,
+              "reasons": [
+                "number",
+                "duration",
+                "mandatory_policy"
+              ]
+            }
+          },
+          {
+            "sentenceIndex": 1,
+            "text": "Cold-chain deliveries are guaranteed within 12 hours.",
+            "startOffset": 55,
+            "endOffset": 108,
+            "citations": [
+              {
+                "status": "withdrawn_source",
+                "overlapRatio": 1,
+                "matchStart": 48,
+                "matchEnd": 100,
+                "ref": {
+                  "sentenceIndex": 1,
+                  "docId": "legacy-cold-chain",
+                  "chunkId": "v1-1",
+                  "version": 1
+                },
+                "checkedText": "Cold-chain deliveries are guaranteed within 12 hours.",
+                "sourceVersion": 1
+              }
+            ],
+            "unsourcedClaim": {
+              "sentenceIndex": 1,
+              "reasons": [
+                "number",
+                "duration",
+                "mandatory_policy"
+              ]
+            }
+          }
+        ],
+        "verifiedCount": 0,
+        "issueCount": 2,
+        "unsourcedClaimCount": 2,
+        "pass": false
+      }
+    }
+  ]
+}
