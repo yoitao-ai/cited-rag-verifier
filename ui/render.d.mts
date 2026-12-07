@@ -70,6 +70,10 @@ export function validateBundle(value: unknown): string | null;
 export function parseBundle(
   text: string,
 ): { readonly ok: true; readonly bundle: InspectionBundle } | { readonly ok: false; readonly error: string };
+export function createBundleLoader(handlers: {
+  readonly onBundle: (bundle: InspectionBundle, label: string) => void;
+  readonly onInvalid: (error: string, label: string) => void;
+}): (label: string, readText: () => Promise<string>, onReadError: (error: unknown) => void) => Promise<void>;
 export function segmentAnswer(answer: string, sentences: readonly SentenceAudit[]): AnswerSegment[];
 export function resolveCitation(bundle: InspectionBundle, citation: VerifiedCitation): CitationResolution;
 export function sourceSegments(text: string, chunkRange: Range | null, matchRange: Range | null): SourceSegment[];

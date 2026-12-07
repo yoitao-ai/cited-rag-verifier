@@ -276,7 +276,7 @@ button {
   border-radius: var(--radius);
   background: var(--sheet);
   text-align: left;
-  transition: border-color 0.15s, transform 0.15s;
+  transition: border-color 0.15s;
 }
 
 .scenario-tab:hover {
@@ -474,27 +474,35 @@ button {
   box-shadow: 0 0 0 2px var(--chunk-bg);
 }
 
-.marker {
-  display: inline;
-  padding: 0 3px;
-  border: 1px solid currentColor;
-  border-radius: 4px;
+/* Marker text wraps as ordinary prose; the short chip after it is the control. */
+.marker-text {
+  padding: 0 2px;
+  border-radius: 3px;
   font: 0.8em/1.4 var(--mono);
-  white-space: pre-wrap;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 
-.marker-tag {
-  margin-left: 4px;
-  padding: 0 4px;
+.marker-text.is-pressed {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.marker {
+  margin-left: 3px;
+  padding: 1px 5px;
+  border: 0;
   border-radius: 3px;
   background: var(--tone, var(--ink));
   color: var(--sheet);
-  font: 600 9.5px/1 var(--sans);
+  font: 600 9.5px/1.2 var(--sans);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
   vertical-align: 2px;
 }
 

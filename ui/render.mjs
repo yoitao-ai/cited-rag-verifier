@@ -83,6 +83,13 @@ export function hasInlineOffsets(ref) {
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isRange = (start, end, length) =>
   Number.isInteger(start) && Number.isInteger(end) && start >= 0 && start <= end && end <= length;
+const isHigh = (code) => code >= 0xd800 && code <= 0xdbff;
+const isLow = (code) => code >= 0xdc00 && code <= 0xdfff;
+/** True when cutting `text` at `index` would separate a surrogate pair. */
+const splitsPair = (text, index) => isHigh(text.charCodeAt(index - 1)) && isLow(text.charCodeAt(index));
+/** A half-open range inside `text` that keeps every surrogate pair whole. */
+const isSpan = (start, end, text) =>
+  isRange(start, end, text.length) && !splitsPair(text, start) && !splitsPair(text, end);
 
 function validateDocument(doc, at) {
   if (!isObject(doc) || typeof doc.docId !== 'string') return `${at} needs a string docId.`;
@@ -102,6 +109,8 @@ function validateDocument(doc, at) {
         return `${cAt} needs string chunkId and text.`;
       if (!isRange(chunk.startOffset, chunk.endOffset, version.text.length))
         return `${cAt} offsets fall outside the version text.`;
+      if (version.text.slice(chunk.startOffset, chunk.endOffset) !== chunk.text)
+        return `${cAt}.text does not match its offsets in the version text.`;
       if (!Array.isArray(chunk.sectionPath) || typeof chunk.sha256 !== 'string')
         return `${cAt} needs a sectionPath array and sha256 string.`;
     }
@@ -109,22 +118,44 @@ function validateDocument(doc, at) {
   return null;
 }
 
-function validateCitation(citation, sentence, at) {
+function validateCitation(citation, sentence, answer, bundle, at) {
   if (!isObject(citation) || !isObject(citation.ref)) return `${at} needs a ref object.`;
   const { ref } = citation;
   if (typeof ref.docId !== 'string' || typeof ref.chunkId !== 'string') return `${at}.ref needs docId and chunkId.`;
   if (typeof citation.status !== 'string' || typeof citation.checkedText !== 'string')
     return `${at} needs status and checkedText strings.`;
-  if (hasInlineOffsets(ref) && !(ref.startOffset >= sentence.startOffset && ref.endOffset <= sentence.endOffset))
-    return `${at} marker offsets fall outside its sentence.`;
+  if ((ref.startOffset === undefined) !== (ref.endOffset === undefined))
+    return `${at}.ref must set both marker offsets or neither.`;
+  if (ref.startOffset !== undefined) {
+    if (!isSpan(ref.startOffset, ref.endOffset, answer))
+      return `${at} marker offsets are invalid, inverted, or split a character.`;
+    if (ref.startOffset < sentence.startOffset || ref.endOffset > sentence.endOffset)
+      return `${at} marker offsets fall outside its sentence.`;
+  }
   const { matchStart, matchEnd } = citation;
   if ((matchStart === null) !== (matchEnd === null)) return `${at} must set both match offsets or neither.`;
-  if (matchStart !== null && !(Number.isInteger(matchStart) && Number.isInteger(matchEnd) && matchStart <= matchEnd))
-    return `${at} has invalid match offsets.`;
+  if (matchStart !== null) {
+    if (!isRange(matchStart, matchEnd, Number.MAX_SAFE_INTEGER)) return `${at} has invalid match offsets.`;
+    // The match is only drawn inside a resolved chunk, so that chunk bounds it.
+    const { chunk } = lookupSource(bundle, citation);
+    if (chunk && !isSpan(matchStart, matchEnd, chunk.text))
+      return `${at} match offsets fall outside its chunk or split a character.`;
+  }
   return null;
 }
 
-function validateScenario(scenario, at) {
+/** Inline markers inside one sentence must not overlap. */
+function checkMarkerOverlap(sentence, at) {
+  const markers = sentence.citations
+    .map((citation) => citation.ref)
+    .filter(hasInlineOffsets)
+    .sort((a, b) => a.startOffset - b.startOffset);
+  for (let i = 1; i < markers.length; i += 1)
+    if (markers[i].startOffset < markers[i - 1].endOffset) return `${at} has overlapping inline markers.`;
+  return null;
+}
+
+function validateScenario(scenario, bundle, at) {
   if (!isObject(scenario)) return `${at} must be an object.`;
   for (const key of ['id', 'title', 'answer'])
     if (typeof scenario[key] !== 'string') return `${at}.${key} must be a string.`;
@@ -134,14 +165,16 @@ function validateScenario(scenario, at) {
   for (const [s, sentence] of report.sentences.entries()) {
     const sAt = `${at}.report.sentences[${s}]`;
     if (!isObject(sentence) || !Number.isInteger(sentence.sentenceIndex)) return `${sAt} needs a sentenceIndex.`;
-    if (!isRange(sentence.startOffset, sentence.endOffset, scenario.answer.length) || sentence.startOffset < previousEnd)
-      return `${sAt} offsets are out of range or out of order.`;
+    if (!isSpan(sentence.startOffset, sentence.endOffset, scenario.answer) || sentence.startOffset < previousEnd)
+      return `${sAt} offsets are out of range, out of order, or split a character.`;
     previousEnd = sentence.endOffset;
     if (!Array.isArray(sentence.citations)) return `${sAt}.citations must be an array.`;
     for (const [c, citation] of sentence.citations.entries()) {
-      const error = validateCitation(citation, sentence, `${sAt}.citations[${c}]`);
+      const error = validateCitation(citation, sentence, scenario.answer, bundle, `${sAt}.citations[${c}]`);
       if (error) return error;
     }
+    const overlap = checkMarkerOverlap(sentence, sAt);
+    if (overlap) return overlap;
     const claim = sentence.unsourcedClaim;
     if (claim !== null && !(isObject(claim) && Array.isArray(claim.reasons)))
       return `${sAt}.unsourcedClaim must be null or carry a reasons array.`;
@@ -166,7 +199,7 @@ export function validateBundle(value) {
   }
   const ids = new Set();
   for (const [i, scenario] of value.scenarios.entries()) {
-    const error = validateScenario(scenario, `scenarios[${i}]`);
+    const error = validateScenario(scenario, value, `scenarios[${i}]`);
     if (error) return error;
     if (ids.has(scenario.id)) return `Duplicate scenario id ${JSON.stringify(scenario.id)}.`;
     ids.add(scenario.id);
@@ -184,6 +217,30 @@ export function parseBundle(text) {
   }
   const error = validateBundle(value);
   return error ? { ok: false, error } : { ok: true, bundle: value };
+}
+
+/**
+ * Serializes bundle loads (the default fetch and every picked or dropped file):
+ * each call takes a new token, and only the newest call may report back, so a
+ * slow earlier read can never replace what the reviewer loaded last.
+ * `readText` reads the raw JSON; `onReadError` handles a failed read.
+ */
+export function createBundleLoader({ onBundle, onInvalid }) {
+  let latest = 0;
+  return async function load(label, readText, onReadError) {
+    const token = (latest += 1);
+    let text;
+    try {
+      text = await readText();
+    } catch (error) {
+      if (token === latest) onReadError(error);
+      return;
+    }
+    if (token !== latest) return;
+    const result = parseBundle(text);
+    if (result.ok) onBundle(result.bundle, label);
+    else onInvalid(result.error, label);
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -208,7 +265,7 @@ export function segmentAnswer(answer, sentences) {
       .sort((a, b) => a.citation.ref.startOffset - b.citation.ref.startOffset);
     for (const { citation, citationIndex } of inline) {
       const { startOffset, endOffset } = citation.ref;
-      if (startOffset < at) continue; // ponytail: overlapping markers are malformed; keep the first.
+      if (startOffset < at) continue; // validateBundle rejects overlaps; this only guards unvalidated callers.
       if (startOffset > at) parts.push({ kind: 'text', text: answer.slice(at, startOffset) });
       parts.push({ kind: 'marker', text: answer.slice(startOffset, endOffset), citationIndex });
       at = endOffset;
@@ -238,13 +295,17 @@ export function segmentAnswer(answer, sentences) {
  * `{ kind: 'source', document, version, chunk, highlight, matchLabel, historical }`
  * where `highlight` is a range in `version.text` or null.
  */
+function lookupSource(bundle, { ref, sourceVersion }) {
+  const document = bundle.documents.find((doc) => doc.docId === ref.docId) ?? null;
+  const version = sourceVersion === null ? null : document?.versions.find((v) => v.version === sourceVersion) ?? null;
+  const chunk = version?.chunks.find((c) => c.chunkId === ref.chunkId) ?? null;
+  return { document, version, chunk };
+}
+
 export function resolveCitation(bundle, citation) {
   const { ref, status } = citation;
   const requested = { docId: ref.docId, chunkId: ref.chunkId, version: ref.version ?? null };
-  const document = bundle.documents.find((doc) => doc.docId === ref.docId) ?? null;
-  const version =
-    citation.sourceVersion === null ? null : document?.versions.find((v) => v.version === citation.sourceVersion) ?? null;
-  const chunk = version?.chunks.find((c) => c.chunkId === ref.chunkId) ?? null;
+  const { document, version, chunk } = lookupSource(bundle, citation);
 
   if (status === 'missing_source' || !document || !version || !chunk) {
     const reason =

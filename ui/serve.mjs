@@ -1,8 +1,8 @@
 // Zero-dependency preview server for the Citation Inspector.
 // Serves only /ui/* and /examples/output/* from the repository root on 127.0.0.1.
-import { readFile } from 'node:fs/promises';
+import { readFile, realpath } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { extname, resolve, sep } from 'node:path';
+import { extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -48,7 +48,27 @@ export function resolveRequestPath(rawUrl, root = REPO_ROOT) {
   if (!file.startsWith(base)) return { status: 403 };
   const type = MIME_TYPES[extname(file).toLowerCase()];
   if (!type) return { status: 404 };
-  return { status: 200, file, type };
+  return { status: 200, file, base, type };
+}
+
+const isInside = (path, dir) => path === dir || path.startsWith(dir + sep);
+
+/**
+ * Follows symlinks on disk: the allowed folder must really sit at its own path
+ * under the real root (so it cannot alias the root or anything outside it), and
+ * the file must really live in that folder. Returns the real file path or an HTTP status.
+ * ponytail: check-then-read leaves a symlink-swap race; fine for a loopback preview, use O_NOFOLLOW per segment if exposed.
+ */
+async function realTarget(target, root = REPO_ROOT) {
+  try {
+    const [realRoot, realBase, realFile] = await Promise.all([realpath(root), realpath(target.base), realpath(target.file)]);
+    const expectedBase = resolve(realRoot, relative(resolve(root), target.base));
+    if (realBase !== expectedBase || !isInside(realFile, realBase)) return { status: 403 };
+    return { status: 200, file: realFile };
+  } catch (error) {
+    const code = /** @type {NodeJS.ErrnoException} */ (error).code;
+    return { status: code === 'ENOENT' || code === 'ENOTDIR' ? 404 : 403 };
+  }
 }
 
 export function createInspectorServer({ root = REPO_ROOT } = {}) {
@@ -57,8 +77,10 @@ export function createInspectorServer({ root = REPO_ROOT } = {}) {
     const target = resolveRequestPath(req.url ?? '/', root);
     if (target.status === 302) return send(res, 302, 'Found', { Location: target.location });
     if (target.status !== 200) return send(res, target.status, `${target.status}`);
+    const real = await realTarget(target, root);
+    if (real.status !== 200) return send(res, real.status, `${real.status}`);
     try {
-      const body = await readFile(target.file);
+      const body = await readFile(real.file);
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': target.type, 'Content-Length': body.length });
       res.end(req.method === 'HEAD' ? undefined : body);
     } catch (error) {

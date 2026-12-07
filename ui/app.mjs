@@ -1,6 +1,6 @@
 // Citation Inspector: state, bundle loading, scenario tabs, KPIs, and the answer pane.
 import { clear, h, passPill, statusPill } from './dom.mjs';
-import { formatPercent, hasInlineOffsets, parseBundle, segmentAnswer, statusMeta, triggerLabel } from './render.mjs';
+import { createBundleLoader, formatPercent, hasInlineOffsets, segmentAnswer, statusMeta, triggerLabel } from './render.mjs';
 import { renderCitedSource, renderExplorer } from './source-view.mjs';
 
 const DEFAULT_BUNDLE_URL = '../examples/output/inspection-bundle.json';
@@ -18,60 +18,60 @@ const state = {
 // ---------------------------------------------------------------------------
 // Loading
 
-function showNotice(message, tone = 'error') {
+function showNotice(message) {
   const notice = $('notice');
   clear(notice).append(
     h('p', {}, message),
     h('button', { type: 'button', class: 'notice-close', onclick: () => (notice.hidden = true) }, 'Dismiss'),
   );
-  notice.className = `notice notice-${tone}`;
   notice.hidden = false;
 }
 
-function loadBundleText(text, label) {
-  const result = parseBundle(text);
-  if (!result.ok) {
-    showNotice(`Could not load ${label}. ${result.error}`);
-    return;
-  }
-  $('notice').hidden = true;
-  state.bundle = result.bundle;
-  $('bundle-source').textContent = label;
-  selectScenario(result.bundle.scenarios[0]?.id ?? null);
-}
+const errorText = (error) => (error instanceof Error ? error.message : String(error));
 
-async function loadDefaultBundle() {
+// One loader for the default fetch and every picked or dropped file: only the
+// most recent request may change the bundle, the notice, or the panes.
+const loadBundle = createBundleLoader({
+  onBundle(bundle, label) {
+    $('notice').hidden = true;
+    state.bundle = bundle;
+    $('bundle-source').textContent = label;
+    selectScenario(bundle.scenarios[0]?.id ?? null);
+  },
+  onInvalid: (error, label) => showNotice(`Could not load ${label}. ${error}`),
+});
+
+function loadDefaultBundle() {
   if (location.protocol === 'file:') {
     renderWelcome(
       'This page was opened directly from disk, where browsers block reading the example bundle. Run npm run ui and open the printed address, or load a bundle JSON file.',
     );
     return;
   }
-  try {
-    const response = await fetch(DEFAULT_BUNDLE_URL, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    loadBundleText(await response.text(), 'examples/output/inspection-bundle.json');
-  } catch (error) {
-    renderWelcome(
-      `The example bundle could not be fetched (${error instanceof Error ? error.message : String(error)}). Run npm run example:verify to generate it, or load a bundle JSON file.`,
-    );
-  }
+  loadBundle(
+    'examples/output/inspection-bundle.json',
+    async () => {
+      const response = await fetch(DEFAULT_BUNDLE_URL, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.text();
+    },
+    (error) =>
+      renderWelcome(
+        `The example bundle could not be fetched (${errorText(error)}). Run npm run example:verify to generate it, or load a bundle JSON file.`,
+      ),
+  );
 }
 
-async function loadFile(file) {
+function loadFile(file) {
   if (!file) return;
-  try {
-    loadBundleText(await file.text(), file.name);
-  } catch (error) {
-    showNotice(`Could not read ${file.name}: ${error instanceof Error ? error.message : String(error)}`);
-  }
+  loadBundle(file.name, () => file.text(), (error) => showNotice(`Could not read ${file.name}: ${errorText(error)}`));
 }
 
 function renderWelcome(message) {
   clear($('answer-body')).append(
     h(
       'div',
-      { class: 'empty-state welcome' },
+      { class: 'empty-state' },
       h('p', { class: 'empty-title' }, 'No bundle loaded'),
       h('p', {}, message),
       h('p', { class: 'empty-fine' }, 'You can also drag and drop an InspectionBundle JSON file anywhere on this page.'),
@@ -132,17 +132,22 @@ function render() {
 function renderTabs(bundle) {
   const tabs = clear($('scenario-tabs'));
   const ids = bundle.scenarios.map((s) => s.id);
-  for (const scenario of bundle.scenarios) {
+  const panel = $('scenario-panel');
+  panel.removeAttribute('aria-labelledby');
+  bundle.scenarios.forEach((scenario, index) => {
     const selected = scenario.id === state.scenarioId;
+    const tabId = `scenario-tab-${index}`;
+    if (selected) panel.setAttribute('aria-labelledby', tabId);
     tabs.append(
       h(
         'button',
         {
           type: 'button',
           role: 'tab',
+          id: tabId,
           class: 'scenario-tab',
           'aria-selected': String(selected),
-          'aria-controls': 'workbench',
+          'aria-controls': 'scenario-panel',
           tabindex: selected ? '0' : '-1',
           'data-focus-key': `tab:${scenario.id}`,
           onclick: () => selectScenario(scenario.id),
@@ -159,7 +164,7 @@ function renderTabs(bundle) {
         h('span', { class: 'tab-foot' }, h('span', { class: 'mono tab-id' }, scenario.id), passPill(scenario.report.pass)),
       ),
     );
-  }
+  });
 }
 
 function renderKpis(scenario) {
@@ -223,24 +228,27 @@ function answerText(scenario) {
         span.append(document.createTextNode(part.text));
         continue;
       }
+      // The marker text wraps like ordinary prose; a short chip after it is the focusable control.
       const citation = sentence.citations[part.citationIndex];
       const meta = statusMeta(citation.status);
+      const pressed = isSelected(pos, part.citationIndex);
+      const choose = (event) => {
+        event.stopPropagation();
+        select(pos, part.citationIndex);
+      };
       span.append(
+        h('span', { class: `marker-text tone-${meta.tone}${pressed ? ' is-pressed' : ''}`, onclick: choose }, part.text),
         h(
           'button',
           {
             type: 'button',
             class: `marker tone-${meta.tone}`,
-            'aria-pressed': String(isSelected(pos, part.citationIndex)),
+            'aria-pressed': String(pressed),
             'aria-label': `Citation ${refLabel(citation.ref)}: ${meta.label}`,
             'data-focus-key': `marker:${pos}:${part.citationIndex}`,
-            onclick: (event) => {
-              event.stopPropagation();
-              select(pos, part.citationIndex);
-            },
+            onclick: choose,
           },
-          part.text,
-          h('span', { class: 'marker-tag', 'aria-hidden': 'true' }, meta.label),
+          meta.label,
         ),
       );
     }
