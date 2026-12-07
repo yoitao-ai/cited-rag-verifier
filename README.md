@@ -6,7 +6,7 @@ Check whether an answer quotes the exact document chunk it cites. The verifier r
 
 ## Run the example
 
-Use Node.js 20.19+ or 22.12+ for the development tools. The compiled library targets Node.js 20 and later.
+Use Node.js 22.12 or later. CI tests Node.js 22, 24, and 26.
 
 ```sh
 npm ci
@@ -29,7 +29,7 @@ Open `http://127.0.0.1:4174/ui/` (set `PORT` to change it). The preview server b
 
 Run `npm run build` and import the ESM entry point from a local checkout.
 
-```js
+```ts
 import { InMemoryKnowledgeStore, verifyAnswer } from './dist/index.js';
 
 const store = new InMemoryKnowledgeStore();
@@ -39,7 +39,9 @@ const revision = await store.ingestDocument('operations', {
   content: '# Dispatch\n\nStandard parcels must leave within 24 hours.',
 });
 
-const { chunkId } = revision.chunks[0];
+const chunk = revision.chunks[0];
+if (!chunk) throw new Error('The document yielded no chunks.');
+const { chunkId } = chunk;
 const answer = `Standard parcels must leave within 24 hours [dispatch#${chunkId}].`;
 const report = verifyAnswer(store, 'operations', answer);
 
@@ -48,24 +50,28 @@ console.log(report.pass); // true
 
 For structured references, pass an array as the fourth argument to `verifyAnswer`. A reference takes `sentenceIndex` (zero-based), `docId`, `chunkId`, and optional `quotedText` and `version` fields. Inline references take the form `[docId#chunkId "optional quote"]`. Without a quote, the verifier checks the sentence with its inline markers removed.
 
-The store scopes lookup to one knowledge base. Reingestion under the same document ID supersedes the prior version. Withdrawal marks the document's versions as withdrawn immediately. The store keeps historical text for inspection and rejects reingestion under a withdrawn ID.
+The store scopes lookup to one knowledge base. Reingestion under the same document ID supersedes the prior version. Withdrawal marks the document's versions as withdrawn immediately and prevents reingestion under that ID. Historical text remains for the lifetime of the store and in any bundles already exported.
 
 ## Extend document parsing
 
 The bundled parsers handle plain text, Markdown headings and paragraphs, comma-separated CSV, and text extraction from common HTML. For PDF, DOCX, and XLSX, register parser implementations that return `{ text, sectionPath }` sections. Parsers receive a string or `Uint8Array` and can return a promise. Registered filename extensions take precedence over media types.
 
-```js
+Pass your PDF reader to this function to create a store that accepts PDFs.
+
+```ts
 import { InMemoryKnowledgeStore, ParserRegistry } from './dist/index.js';
 
-const parsers = new ParserRegistry().register({
-  extensions: ['pdf'],
-  mediaTypes: ['application/pdf'],
-  async parse({ content }) {
-    const pages = await extractPdfPages(content); // Supply your PDF reader.
-    return pages.map((text, index) => ({ text, sectionPath: [`Page ${index + 1}`] }));
-  },
-});
-const store = new InMemoryKnowledgeStore({ parsers });
+function createPdfStore(extractPdfPages: (content: string | Uint8Array) => Promise<readonly string[]>) {
+  const parsers = new ParserRegistry().register({
+    extensions: ['pdf'],
+    mediaTypes: ['application/pdf'],
+    async parse({ content }) {
+      const pages = await extractPdfPages(content);
+      return pages.map((text, index) => ({ text, sectionPath: [`Page ${index + 1}`] }));
+    },
+  });
+  return new InMemoryKnowledgeStore({ parsers });
+}
 ```
 
 ## What a report establishes
