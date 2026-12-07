@@ -16,8 +16,9 @@ export const STATUS_META: Readonly<Record<CitationVerificationStatus, StatusMeta
   },
   partial_match: {
     label: 'Partial Match',
+    // Two contract branches: a partial text match, or an exact quote (overlap 100%) that misses sentence values.
     explanation:
-      'An active chunk shares a contiguous run of at least two tokens and at least half of the checked tokens, but not the full passage.',
+      'Either an active chunk matches only part of the checked passage (a contiguous run of at least two tokens covering at least half of them), or it contains the full quoted passage but the quote leaves out a number, currency, or percentage stated in the sentence.',
     tone: 'text-amber-900 bg-amber-50 border-amber-700',
   },
   mismatch: {

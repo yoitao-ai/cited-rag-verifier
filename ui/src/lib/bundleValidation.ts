@@ -9,6 +9,7 @@ export const SCHEMA_VERSION = 1;
 type Rec = Record<string, unknown>;
 const isObject = (value: unknown): value is Rec => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isInt = (value: unknown): value is number => Number.isInteger(value);
+const isPositiveInt = (value: unknown): value is number => isInt(value) && value > 0;
 const isRange = (start: unknown, end: unknown, length: number): boolean =>
   isInt(start) && isInt(end) && start >= 0 && start <= end && end <= length;
 const isHigh = (code: number) => code >= 0xd800 && code <= 0xdbff;
@@ -35,19 +36,26 @@ function validateDocument(doc: unknown, at: string): string | null {
   if (doc.withdrawalReason !== null && typeof doc.withdrawalReason !== 'string')
     return `${at}.withdrawalReason must be a string or null.`;
   if (!Array.isArray(doc.versions)) return `${at}.versions must be an array.`;
+  const versions = new Set<number>();
   for (const [v, version] of doc.versions.entries()) {
     const vAt = `${at}.versions[${v}]`;
     if (!isObject(version) || !isInt(version.version)) return `${vAt} needs an integer version.`;
+    if (versions.has(version.version)) return `${vAt} duplicates version ${version.version} of ${JSON.stringify(doc.docId)}.`;
+    versions.add(version.version);
     for (const key of ['title', 'filename', 'text'])
       if (typeof version[key] !== 'string') return `${vAt}.${key} must be a string.`;
     if (!STATES.includes(version.state as SourceState)) return `${vAt}.state must be active, superseded, or withdrawn.`;
     const text = version.text as string;
     if (!Array.isArray(version.chunks)) return `${vAt}.chunks must be an array.`;
+    const chunkIds = new Set<string>();
     for (const [c, chunk] of version.chunks.entries()) {
       const cAt = `${vAt}.chunks[${c}]`;
       if (!isObject(chunk) || typeof chunk.chunkId !== 'string' || typeof chunk.text !== 'string')
         return `${cAt} needs string chunkId and text.`;
-      if (!isRange(chunk.startOffset, chunk.endOffset, text.length)) return `${cAt} offsets fall outside the version text.`;
+      if (chunkIds.has(chunk.chunkId)) return `${cAt} duplicates chunkId ${JSON.stringify(chunk.chunkId)} in this version.`;
+      chunkIds.add(chunk.chunkId);
+      if (!isSpan(chunk.startOffset, chunk.endOffset, text))
+        return `${cAt} offsets fall outside the version text or split a character.`;
       if (text.slice(chunk.startOffset as number, chunk.endOffset as number) !== chunk.text)
         return `${cAt}.text does not match its offsets in the version text.`;
       if (!Array.isArray(chunk.sectionPath) || !chunk.sectionPath.every((part) => typeof part === 'string'))
@@ -62,6 +70,8 @@ function validateCitation(citation: unknown, sentence: Rec, answer: string, bund
   if (!isObject(citation) || !isObject(citation.ref)) return `${at} needs a ref object.`;
   const { ref } = citation;
   if (typeof ref.docId !== 'string' || typeof ref.chunkId !== 'string') return `${at}.ref needs docId and chunkId.`;
+  if (ref.sentenceIndex !== sentence.sentenceIndex) return `${at}.ref.sentenceIndex must equal its sentence's sentenceIndex.`;
+  if (ref.version !== undefined && !isPositiveInt(ref.version)) return `${at}.ref.version must be a positive integer when set.`;
   if (!STATUSES.includes(citation.status as CitationVerificationStatus)) return `${at} has an unknown status.`;
   if (typeof citation.checkedText !== 'string') return `${at}.checkedText must be a string.`;
   if (typeof citation.overlapRatio !== 'number' || !Number.isFinite(citation.overlapRatio))
@@ -141,9 +151,14 @@ export function validateBundle(value: unknown): string | null {
     return `Unsupported schemaVersion ${JSON.stringify(value.schemaVersion)}; expected ${SCHEMA_VERSION}.`;
   if (typeof value.kbId !== 'string') return 'kbId must be a string.';
   if (!Array.isArray(value.documents) || !Array.isArray(value.scenarios)) return 'documents and scenarios must be arrays.';
+  // Citations resolve by docId, then version, then chunkId; each must be unique in its scope.
+  const docIds = new Set<string>();
   for (const [i, doc] of value.documents.entries()) {
     const error = validateDocument(doc, `documents[${i}]`);
     if (error) return error;
+    const { docId } = doc as Rec;
+    if (docIds.has(docId as string)) return `Duplicate docId ${JSON.stringify(docId)}.`;
+    docIds.add(docId as string);
   }
   const ids = new Set<string>();
   for (const [i, scenario] of value.scenarios.entries()) {

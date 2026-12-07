@@ -105,11 +105,11 @@ function AnswerText({ scenario, selection, onSelect }: AnswerAuditPaneProps) {
               );
             })}
           </span>
+          {/* Spacing is margin, not text, so the answer's text content stays verbatim. */}
           {segment.structuredCitationIndexes.map((index) => (
-            <Fragment key={index}>
-              {' '}
+            <span key={index} className="ml-1.5 inline-block">
               <CitationChip citation={sentence.citations[index]!} pressed={isPressed(pos, index)} onClick={choose(index)} />
-            </Fragment>
+            </span>
           ))}
           </Fragment>
         );

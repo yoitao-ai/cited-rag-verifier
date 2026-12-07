@@ -8,43 +8,46 @@ function deferred() {
   const promise = new Promise<string>((res, rej) => ((resolve = res), (reject = rej)));
   return { promise, resolve, reject };
 }
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const tagged = (kbId: string) => JSON.stringify({ ...example, kbId });
 
 function harness() {
   const onBundle = vi.fn();
   const onInvalid = vi.fn();
   const onReadError = vi.fn();
-  return { load: createBundleLoader({ onBundle, onInvalid }), onBundle, onInvalid, onReadError };
+  return { ...createBundleLoader({ onBundle, onInvalid }), onBundle, onInvalid, onReadError };
 }
 
-describe('bundle loading order (loadToken)', () => {
-  test('a delayed default response or error never replaces an imported file', async () => {
-    for (const failDefault of [false, true]) {
-      const { load, onBundle, onInvalid, onReadError } = harness();
-      const slowDefault = deferred();
-      void load('default', () => slowDefault.promise, onReadError);
-      await load('custom.json', async () => tagged('custom'), onReadError);
-      if (failDefault) slowDefault.reject(new Error('HTTP 500'));
-      else slowDefault.resolve(tagged('default'));
-      await settle();
-      expect(onBundle).toHaveBeenCalledTimes(1);
-      expect(onBundle.mock.calls[0]![1]).toBe('custom.json');
-      expect(onReadError).not.toHaveBeenCalled();
-      expect(onInvalid).not.toHaveBeenCalled();
-    }
+// Each test awaits the load promises themselves, so no timer decides when a result has landed.
+describe('bundle loading order (AbortController)', () => {
+  test.each([false, true])('a delayed default response never replaces an imported file (fail=%s)', async (failDefault) => {
+    const { load, onBundle, onInvalid, onReadError } = harness();
+    const slowDefault = deferred();
+    let defaultSignal: AbortSignal | undefined;
+    const pendingDefault = load(
+      'default',
+      (signal) => ((defaultSignal = signal), slowDefault.promise),
+      onReadError,
+    );
+    await load('custom.json', async () => tagged('custom'), onReadError);
+    expect(defaultSignal?.aborted).toBe(true);
+    if (failDefault) slowDefault.reject(new Error('HTTP 500'));
+    else slowDefault.resolve(tagged('default'));
+    await pendingDefault;
+    expect(onBundle.mock.calls.map(([bundle, label]) => [bundle.kbId, label])).toEqual([['custom', 'custom.json']]);
+    expect(onReadError).not.toHaveBeenCalled();
+    expect(onInvalid).not.toHaveBeenCalled();
   });
 
   test('out-of-order file reads keep the most recent file', async () => {
     const { load, onBundle, onInvalid, onReadError } = harness();
     const first = deferred();
     const second = deferred();
-    void load('first.json', () => first.promise, onReadError);
-    void load('second.json', () => second.promise, onReadError);
+    const pendingFirst = load('first.json', () => first.promise, onReadError);
+    const pendingSecond = load('second.json', () => second.promise, onReadError);
     second.resolve(tagged('second'));
-    await settle();
+    await pendingSecond;
     first.resolve('{ not json');
-    await settle();
+    await pendingFirst;
     expect(onBundle.mock.calls.map(([bundle, label]) => [bundle.kbId, label])).toEqual([['second', 'second.json']]);
     expect(onInvalid).not.toHaveBeenCalled();
   });
@@ -56,5 +59,20 @@ describe('bundle loading order (loadToken)', () => {
     await load('unreadable.json', () => Promise.reject(new Error('denied')), onReadError);
     expect(onReadError).toHaveBeenCalledTimes(1);
     expect(onBundle).not.toHaveBeenCalled();
+  });
+
+  test.each([false, true])('cancel (unmount) aborts the pending load and drops its result (fail=%s)', async (fail) => {
+    const { load, cancel, onBundle, onInvalid, onReadError } = harness();
+    const slow = deferred();
+    let signal: AbortSignal | undefined;
+    const pending = load('default', (s) => ((signal = s), slow.promise), onReadError);
+    cancel();
+    expect(signal?.aborted).toBe(true);
+    if (fail) slow.reject(new Error('AbortError'));
+    else slow.resolve(tagged('late'));
+    await pending;
+    expect(onBundle).not.toHaveBeenCalled();
+    expect(onInvalid).not.toHaveBeenCalled();
+    expect(onReadError).not.toHaveBeenCalled();
   });
 });

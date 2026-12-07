@@ -60,7 +60,14 @@ function Inspector({ bundle }: { readonly bundle: InspectionBundle }) {
   return (
     <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6">
       <ScenarioTabs scenarios={bundle.scenarios} selectedIndex={scenarioIndex} panelId={PANEL_ID} onSelect={selectScenario} />
-      <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(scenarioIndex)} className="space-y-5">
+      {/* Focusable per the W3C Tabs pattern: its first content (the KPI strip) has no focusable element. */}
+      <div
+        role="tabpanel"
+        id={PANEL_ID}
+        tabIndex={0}
+        aria-labelledby={tabId(scenarioIndex)}
+        className="space-y-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+      >
         <SummaryKpiStrip report={scenario.report} />
         <div className="grid gap-8 lg:grid-cols-2">
           <AnswerAuditPane scenario={scenario} selection={selection} onSelect={select} />
@@ -83,9 +90,19 @@ export function App() {
   const { bundle, generation, label, notice, welcome, loadFile, dismissNotice } = useBundleLoader();
   return (
     <div className="min-h-screen overflow-x-hidden">
-      <a href="#scenario-panel" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:bg-white focus:p-2">
-        Skip to scenario
-      </a>
+      {bundle && (
+        <a
+          href={`#${PANEL_ID}`}
+          // Move focus explicitly: following a fragment alone can leave focus on <body>.
+          onClick={(event) => {
+            event.preventDefault();
+            document.getElementById(PANEL_ID)?.focus();
+          }}
+          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:bg-white focus:p-2"
+        >
+          Skip to scenario
+        </a>
+      )}
       <TopBar kbId={bundle?.kbId ?? null} label={label} notice={notice} onFile={loadFile} onDismissNotice={dismissNotice} />
       {bundle ? (
         // A new bundle remounts the inspector so no stale selection survives.

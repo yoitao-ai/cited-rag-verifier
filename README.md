@@ -6,7 +6,7 @@ Check whether an answer quotes the exact document chunk it cites. The verifier r
 
 ## Run the example
 
-Use Node.js 22.12 or later. CI tests Node.js 22, 24, and 26.
+Use Node.js 22.12 or later for the library; the UI in `ui/` needs Node.js 22.13 or later. CI tests both on Node.js 22 and 24.
 
 ```sh
 npm ci
@@ -24,11 +24,11 @@ It is a separate React, TypeScript, Vite, and Tailwind CSS package with its own 
 ```sh
 npm run example:verify
 cd ui
-npm install
+npm ci
 npm run dev
 ```
 
-Open the printed `http://127.0.0.1:<port>/` address. The dev server serves the generated `examples/output/inspection-bundle.json` and nothing else from outside `ui/`. Use **Load custom bundle JSON** or drag a file onto the page to inspect another bundle; files are read in the browser and never uploaded. Every bundle is validated before display, and all bundle text is rendered as React text, never as HTML. From the repository root, `npm run ui` runs the same dev server.
+Open the printed `http://127.0.0.1:<port>/` address. The dev server adds one route for the generated `examples/output/inspection-bundle.json`, and reads it only when its real path stays inside the repository's `examples/output` directory; `npm run build` copies it under the same check. Use **Load custom bundle JSON** or drag a file onto the page to inspect another bundle; files are read in the browser and never uploaded. Every bundle is validated before display, and all bundle text is rendered as React text, never as HTML. From the repository root, `npm run ui` runs the same dev server.
 
 Checks for the UI, run inside `ui/`:
 

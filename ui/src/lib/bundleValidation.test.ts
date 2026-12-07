@@ -3,6 +3,13 @@ import { createInspectionBundle, example, exampleText, InMemoryKnowledgeStore } 
 import type { InspectionBundle } from '../types';
 import { parseBundle } from './bundleValidation';
 
+/** Just enough structure to mutate a parsed bundle in tests. */
+interface LooseBundle {
+  documents: { versions: { version: number; text: string; chunks: { text: string; startOffset: number; endOffset: number }[] }[] }[];
+  scenarios: { report: { sentences: { citations: { ref: Record<string, unknown> }[] }[] } }[];
+}
+const looseExample = () => JSON.parse(exampleText) as LooseBundle;
+
 describe('bundle parsing', () => {
   test('accepts the generated example bundle', () => {
     expect(parseBundle(exampleText).ok).toBe(true);
@@ -35,6 +42,43 @@ describe('bundle parsing', () => {
     const dup = JSON.parse(exampleText);
     dup.scenarios[1].id = dup.scenarios[0].id;
     expect(parseBundle(JSON.stringify(dup))).toMatchObject({ ok: false, error: expect.stringMatching(/Duplicate scenario id/) });
+  });
+
+  // Lookup takes the first match, so a duplicate identity would let array order pick the source.
+  test('rejects duplicate docId, version, and chunkId within their scopes', () => {
+    const rejects = (mutate: (bundle: LooseBundle) => void, pattern: RegExp) => {
+      const bundle = looseExample();
+      mutate(bundle);
+      expect(parseBundle(JSON.stringify(bundle))).toMatchObject({ ok: false, error: expect.stringMatching(pattern) });
+    };
+    rejects((b) => b.documents.push(structuredClone(b.documents[0]!)), /Duplicate docId/);
+    rejects((b) => b.documents[0]!.versions.push(structuredClone(b.documents[0]!.versions[0]!)), /duplicates version 1/);
+    rejects((b) => {
+      const { chunks } = b.documents[0]!.versions[0]!;
+      chunks.push(structuredClone(chunks[0]!));
+    }, /duplicates chunkId/);
+  });
+
+  test('validates ref.sentenceIndex and the optional requested ref.version', () => {
+    const parseWith = (patch: Record<string, unknown>) => {
+      const bundle = looseExample();
+      Object.assign(bundle.scenarios[0]!.report.sentences[1]!.citations[0]!.ref, patch);
+      return parseBundle(JSON.stringify(bundle));
+    };
+    expect(parseWith({ sentenceIndex: 0 })).toMatchObject({ ok: false, error: expect.stringMatching(/ref.sentenceIndex must equal/) });
+    expect(parseWith({ sentenceIndex: '1' })).toMatchObject({ ok: false, error: expect.stringMatching(/ref.sentenceIndex/) });
+    for (const version of ['1', 0, -1, 1.5, null])
+      expect(parseWith({ version })).toMatchObject({ ok: false, error: expect.stringMatching(/ref.version must be a positive integer/) });
+    expect(parseWith({ version: 1 }).ok).toBe(true);
+  });
+
+  test('rejects a chunk whose bounds split a surrogate pair even when its text equals the slice', () => {
+    const bundle = looseExample();
+    const version = bundle.documents[0]!.versions[0]!;
+    version.text = 'A\u{1F600}B';
+    version.chunks = [{ ...version.chunks[0]!, text: version.text.slice(0, 2), startOffset: 0, endOffset: 2 }];
+    expect(version.chunks[0]!.text).toBe(version.text.slice(0, 2));
+    expect(parseBundle(JSON.stringify(bundle))).toMatchObject({ ok: false, error: expect.stringMatching(/split a character/) });
   });
 });
 
