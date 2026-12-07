@@ -70,9 +70,11 @@ const store = new InMemoryKnowledgeStore({ parsers });
 
 ## What a report establishes
 
-A verified citation matches a contiguous passage after whitespace and surrounding punctuation are normalized. Word case and value-changing marks in numbers, money, and percentages are preserved. When a citation supplies a quote, the match is evidence that the quote appears in the source. The sentence can still introduce a claim that the quote does not support.
+A verified citation matches a contiguous passage in an active chunk. Matching ignores whitespace and punctuation such as CSV pipes and Markdown backticks. It preserves word case and value-changing marks in numbers, money, and percentages.
 
-Unsourced-claim detection looks for patterns such as quantities, dates, durations, and mandatory policy language. It can miss facts outside those patterns. This in-memory library provides no retrieval, persistent storage, or semantic entailment check.
+An explicit quote needs at least three tokens containing letters or numbers. A shorter quote qualifies when it has at least one such token and matches the entire normalized sentence. Each matched quote must include every normalized numeric token and standalone currency or percentage symbol from the sentence. A quote that matches the source exactly but fails either check has `partial_match` status with an overlap ratio of `1`. For example, quoting “hours” does not verify an answer claiming dispatch within 2 hours.
+
+A sentence without a verified citation is flagged as unsourced if it matches a claim trigger, and the report fails. The `number` trigger catches any ASCII digit at the start of the sentence or following a character other than a letter or number, including references like “section 3”. Other triggers cover dates, durations, and mandatory policy language. The caller handles document retrieval and persistent storage and judges whether the source supports the sentence’s meaning.
 
 ## Checks
 

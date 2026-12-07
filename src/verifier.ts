@@ -6,22 +6,35 @@ import type {
 
 interface Word {
   readonly value: string;
+  readonly isNumeric: boolean;
   readonly start: number;
   readonly end: number;
 }
 
 // Keep signs, units, decimal separators and word-internal punctuation that can change a claim.
-const wordPattern = /(?:[+\-−][ \t]*)?(?:\p{Sc}[ \t]*)?\p{N}+(?:[.,:/‐‑-]\p{N}+)*(?:[ \t]*[%‰])?(?![\p{L}\p{M}\p{N}])|[\p{L}\p{M}\p{N}]+(?:['’‐‑-][\p{L}\p{M}\p{N}]+)*|[\p{S}%‰/]/gu;
+const wordPattern = /(?<numeric>(?:[+\-−±][ \t]*)?(?:\p{Sc}[ \t]*)?\p{N}+(?:[.,:/‐‑-]\p{N}+)*(?:[ \t]*[%‰])?(?![\p{L}\p{M}\p{N}])|[\p{Sc}%‰])|[\p{L}\p{M}\p{N}]+(?:['’‐‑-][\p{L}\p{M}\p{N}]+)*|[+−±<>≤≥=/°]/gu;
 
 function words(text: string): Word[] {
   return Array.from(text.matchAll(wordPattern), (match) => ({
     value: match[0].replace(/’/gu, "'").replace(/[−‐‑]/gu, '-').replace(/\s+/gu, '').normalize('NFC'),
+    isNumeric: match.groups?.numeric !== undefined,
     start: match.index,
     end: match.index + match[0].length,
   }));
 }
 
-function comparePassage(text: string, checkedText: string) {
+function quoteSupportsClaim(quote: Word[], claimText: string): boolean {
+  const claim = words(claimText);
+  const wordCount = quote.filter(({ value }) => /[\p{L}\p{N}]/u.test(value)).length;
+  if (wordCount < 3) {
+    return wordCount > 0 && quote.length === claim.length &&
+      quote.every(({ value }, index) => value === claim[index]?.value);
+  }
+  const values = new Set(quote.filter(({ isNumeric }) => isNumeric).map(({ value }) => value));
+  return claim.every(({ isNumeric, value }) => !isNumeric || values.has(value));
+}
+
+function comparePassage(text: string, checkedText: string, claimText?: string) {
   const source = words(text);
   const claimed = words(checkedText);
   const lengths = new Uint32Array(source.length + 1);
@@ -42,8 +55,10 @@ function comparePassage(text: string, checkedText: string) {
   }
 
   const overlapRatio = claimed.length ? bestLength / claimed.length : 0;
-  const status = overlapRatio === 1 ? 'verified' :
-    bestLength >= 2 && overlapRatio >= 0.5 ? 'partial_match' : 'mismatch';
+  const exactMatch = overlapRatio === 1;
+  const verified = exactMatch && (claimText === undefined || quoteSupportsClaim(claimed, claimText));
+  const status = verified ? 'verified' :
+    exactMatch || (bestLength >= 2 && overlapRatio >= 0.5) ? 'partial_match' : 'mismatch';
   return {
     status,
     overlapRatio,
@@ -68,7 +83,7 @@ export function verifyCitation(
     };
   }
 
-  const comparison = comparePassage(result.chunk.text, checkedText);
+  const comparison = comparePassage(result.chunk.text, checkedText, ref.quotedText === undefined ? undefined : claimText);
   const status = result.state === 'withdrawn' ? 'withdrawn_source' :
     result.state === 'superseded' ? 'superseded_version' : comparison.status;
   return { ...comparison, status, ref, checkedText, sourceVersion: result.chunk.version };

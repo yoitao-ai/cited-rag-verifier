@@ -39,6 +39,23 @@ describe('citation verification', () => {
     });
   });
 
+  test.each([
+    ['dispatch.csv', 'Service,Dispatch\nExpress,6 hours', 'Express 6 hours', 'Express | 6 hours'],
+    ['dispatch.md', 'Run `npm ci` before the build.', 'Run npm ci before the build', 'Run `npm ci` before the build'],
+    ['dispatch.md', '| Express | 6 hours |', 'Express 6 hours', 'Express | 6 hours'],
+  ])('verifies a natural quote from %s', async (filename, content, quote, matchedText) => {
+    const store = new InMemoryKnowledgeStore();
+    const version = await store.ingestDocument(kb, { ...doc, filename, content });
+    const citation = verifyCitation(store, kb, { ...ref, quotedText: quote }, quote);
+    expect(citation).toMatchObject({ status: 'verified', overlapRatio: 1 });
+    expect(version.chunks[0]?.text.slice(citation.matchStart!, citation.matchEnd!)).toBe(matchedText);
+  });
+
+  test('verifies a short quote that covers the full sentence', async () => {
+    const report = verifyAnswer(await withText('No refunds.'), kb, 'No refunds [shipping#v1-1 "No refunds"].');
+    expect(report).toMatchObject({ verifiedCount: 1, unsourcedClaimCount: 0, pass: true });
+  });
+
   test('checks only the requested chunk and matches complete words', async () => {
     const store = new InMemoryKnowledgeStore();
     const entry = await store.ingestDocument(kb, { docId: 'shipping', filename: 'policy.md', content: '# Morning\nPrepayment applies.\n# Afternoon\nPayment applies.' });
@@ -77,7 +94,7 @@ describe('citation verification', () => {
   });
 
   test('normalizes typographic minus and spacing around a currency symbol', async () => {
-    const citation = verifyCitation(await withText('Balance: −£ 10.'), kb, { ...ref, quotedText: 'Balance -£10' }, '');
+    const citation = verifyCitation(await withText('Account balance: −£ 10.'), kb, { ...ref, quotedText: 'Account balance -£10' }, '');
     expect(citation.status).toBe('verified');
   });
 
@@ -113,6 +130,46 @@ describe('citation verification', () => {
 });
 
 describe('unsourced claims and report metrics', () => {
+  test.each([
+    ['Parcels ship within 2 hours', 'hours'],
+    ['Refunds are guaranteed in 90 days', 'the'],
+    ['Standard parcels must leave within 12 hours', 'Standard parcels must leave the depot within 24 hours'],
+    ['Standard parcels must leave within 24 hours', '24 hours'],
+    ['Standard parcels must leave within 24 hours', 'Standard parcels must leave the depot'],
+  ])('flags %s when the quoted text is %s', async (claim, quotedText) => {
+    const store = await withText('Standard parcels must leave the depot within 24 hours. The old SLA was 12 hours.');
+    const report = verifyAnswer(store, kb, `${claim} [shipping#v1-1 "${quotedText}"].`);
+    expect(report).toMatchObject({
+      sentences: [{
+        citations: [{ status: 'partial_match', overlapRatio: 1 }],
+        unsourcedClaim: { reasons: expect.arrayContaining(['number', 'duration']) },
+      }],
+      verifiedCount: 0, issueCount: 1, unsourcedClaimCount: 1, pass: false,
+    });
+  });
+
+  test.each([
+    ['The fee is 10', 'The fee is $10'],
+    ['The rate is 5', 'The rate is 5%'],
+    ['The balance is 10', 'The balance is ±10'],
+    ['The policy begins on 2027-01-11', 'The policy begins on 2027-01-10'],
+  ])('flags a numeric disagreement between %s and %s', async (claim, quote) => {
+    const report = verifyAnswer(await withText(`${quote}.`), kb, `${claim} [shipping#v1-1 "${quote}"].`);
+    expect(report).toMatchObject({
+      sentences: [{
+        citations: [{ status: 'partial_match' }],
+        unsourcedClaim: { reasons: expect.arrayContaining(['number']) },
+      }],
+      issueCount: 1, unsourcedClaimCount: 1, pass: false,
+    });
+  });
+
+  test('verifies a quote that matches the claim value with normalized currency spacing', async () => {
+    const store = await withText('The minimum fee is $ 10.');
+    const report = verifyAnswer(store, kb, 'The fee is $10 [shipping#v1-1 "minimum fee is $10"].');
+    expect(report).toMatchObject({ verifiedCount: 1, issueCount: 0, unsourcedClaimCount: 0, pass: true });
+  });
+
   test('records explicit trigger categories in a stable order', () => {
     const answer = 'The SLA guarantees coverage of 98% for $20 starting 2027-01-10. Claims must be filed within two business days.';
     const report = verifyAnswer(new InMemoryKnowledgeStore(), kb, answer);
@@ -141,7 +198,7 @@ describe('unsourced claims and report metrics', () => {
   });
 
   test('ignores questions, acknowledgments, and digits in inline citation identifiers', async () => {
-    const report = verifyAnswer(await withText('Policy details.'), kb, 'Thanks. Is the fee $40? [shipping#v1-1 "Policy details"]');
+    const report = verifyAnswer(await withText('The fee is $40.'), kb, 'Thanks. Is the fee $40? [shipping#v1-1 "The fee is $40"]');
     expect(report).toMatchObject({ verifiedCount: 1, issueCount: 0, unsourcedClaimCount: 0, pass: true });
     const markerReport = verifyAnswer(new InMemoryKnowledgeStore(), kb, 'See details [policy2027#v1-49 "14 days"].');
     expect(markerReport).toMatchObject({ issueCount: 1, unsourcedClaimCount: 0, pass: false });
